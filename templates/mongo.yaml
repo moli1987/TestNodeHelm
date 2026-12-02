@@ -1,0 +1,78 @@
+# MongoDB: Secret + headless Service + StatefulSet (with a persistent volume)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mongo-credentials
+type: Opaque
+stringData:            # stringData = plain text; Kubernetes base64-encodes it for you
+  username: {{ .Values.mongo.username | quote }}
+  password: {{ .Values.mongo.password | quote }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo
+  labels:
+    app.kubernetes.io/name: mongo
+spec:
+  clusterIP: None      # headless: gives the StatefulSet pod a stable DNS name
+  selector:
+    app.kubernetes.io/name: mongo
+  ports:
+    - name: mongo
+      port: {{ .Values.mongo.port}}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongo
+spec:
+  serviceName: mongo
+  replicas: {{ .Values.mongo.replicaCount}}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mongo
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mongo
+    spec:
+      containers:
+        - name: mongo
+          image: mongo:{{ .Values.mongo.version}}
+          ports:
+            - name: mongo
+              containerPort: {{ .Values.mongo.port}}
+          env:
+            - name: MONGO_INITDB_ROOT_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: mongo-credentials
+                  key: username
+            - name: MONGO_INITDB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mongo-credentials
+                  key: password
+          readinessProbe:
+            exec:
+              command: ["mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+            initialDelaySeconds: {{ .Values.mongo.initialDelaySeconds}}
+            periodSeconds: {{ .Values.mongo.periodSeconds}}
+          resources:
+            requests:
+              cpu: {{ .Values.mongo.cpu}}
+              memory: {{ .Values.mongo.memory}}
+            limits:
+              memory: {{ .Values.mongo.limit}}
+          volumeMounts:
+            - name: data
+              mountPath: /data/db
+  volumeClaimTemplates:  # each replica gets its own PersistentVolumeClaim
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: {{ .Values.mongo.storage}}
