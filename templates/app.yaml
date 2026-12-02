@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: notes-app
-          image: {{ .Values.image.repository}}:{{ .Values.image.tag | quote}}   # <-- change this
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
