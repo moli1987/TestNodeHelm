@@ -1,0 +1,15 @@
+# Optional: lets kube-prometheus-stack scrape /metrics
+# The release label must match your Prometheus serviceMonitorSelector
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: notes-app
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: notes-app
+  endpoints:
+    - port: http
+      path: /metrics
