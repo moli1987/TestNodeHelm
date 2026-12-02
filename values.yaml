@@ -1,0 +1,22 @@
+mongo:
+  replicaCount: 1
+  version: 7
+  cpu: 100m
+  memory: 256Mi
+  limit: 512Mi
+  storage: 1Gi
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  port: 27017
+  username: admin
+  password: changeme
+
+app:
+ replicaCount: 2
+ port: 8080
+ cpu: 50m
+ memory: 64Mi
+ limit: 256Mi
+image:
+  repository: lidamomtsel/nodetestapp
+  tag: cf18b849d5aa26d15a12f0e7be541376d6c89c94
