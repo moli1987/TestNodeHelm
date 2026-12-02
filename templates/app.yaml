@@ -1,0 +1,70 @@
+# Node.js app: Deployment + Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notes-app
+  labels:
+    app.kubernetes.io/name: notes-app
+spec:
+  replicas: {{ .Values.app.replicaCount}}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: notes-app
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: notes-app
+    spec:
+      containers:
+        - name: notes-app
+          image: {{ .Values.image.repository}}:{{ .Values.image.tag | quote}}   # <-- change this
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: MONGO_USER
+              valueFrom:
+                secretKeyRef:
+                  name: mongo-credentials
+                  key: username
+            - name: MONGO_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mongo-credentials
+                  key: password
+            # $(VAR) uses the env vars defined above; "mongo" is the Service name
+            - name: MONGO_URL
+              value: "mongodb://$(MONGO_USER):$(MONGO_PASSWORD)@mongo:{{ .Values.mongo.port}}/notes?authSource=admin"
+            - name: APP_VERSION
+              value: {{ .Values.image.tag | quote}}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          readinessProbe:      # pod gets no traffic until MongoDB is reachable
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: {{ .Values.app.cpu}}
+              memory: {{ .Values.app.memory}}
+            limits:
+              memory: {{ .Values.app.limit}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notes-app
+  labels:
+    app.kubernetes.io/name: notes-app
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: notes-app
+  ports:
+    - name: http
+      port: {{ .Values.app.port}}
+      targetPort: http
