@@ -10,13 +10,12 @@ mongo:
   port: 27017
   username: admin
   password: changeme
-
 app:
- replicaCount: 2
- port: 8080
- cpu: 50m
- memory: 64Mi
- limit: 256Mi
+  replicaCount: 2
+  port: 8080
+  cpu: 50m
+  memory: 64Mi
+  limit: 256Mi
 image:
   repository: lidamomtsel/nodetestapp
-  tag: cf18b849d5aa26d15a12f0e7be541376d6c89c94
+  tag: ca9c3c6
