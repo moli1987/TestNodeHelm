@@ -59,6 +59,8 @@ spec:
               command: ["mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
             initialDelaySeconds: {{ .Values.mongo.initialDelaySeconds}}
             periodSeconds: {{ .Values.mongo.periodSeconds}}
+            timeoutSeconds: 5
+            failureThreshold: 3
           resources:
             requests:
               cpu: {{ .Values.mongo.cpu}}
